@@ -11,7 +11,7 @@ import os
 def initial():
     # 修改为使用Ollama调用本地Llama3模型
     llm = Ollama(
-        base_url="http://localhost:11434",  # 本地Ollama服务地址
+        base_url="http://localhost:11435",  # 本地Ollama服务地址
         model="llama3:8b",  # 指定模型名称
         temperature=0.7,
         num_predict=1024  # 注意参数名称变化
@@ -59,7 +59,7 @@ def initial():
 def initial_contrast():
     # 对比模型也改为Llama3
     llm = Ollama(
-        base_url="http://localhost:11434",
+        base_url="http://localhost:11435",
         model="llama3:8b",
         temperature=0.7,
         num_predict=1024
@@ -112,9 +112,7 @@ def mi_main(chain, chain_contrast):
 
         # 加载M3eRetriever时，确保模型路径和参数正确
         retriever = M3eRetriever()
-        #     # model_path="./MyRetriever/m3e_model",   # 本地模型路径
-        #     vector_path="./vector_db/faiss_m3e_index"  # 本地向量库路径
-        # )
+
         print("嵌入检索器M3e加载完成")
         # 执行查询
         results = retriever.GetTopK(s, 2)
@@ -137,7 +135,6 @@ def mi_main(chain, chain_contrast):
 
         # 将他们拼接成一个完整输入提示
         temp_str = temp_t + temp_tr + temp_ttt + temp_m3e
-
         # 生成第一个回答
         result_contrast = chain_contrast.invoke({
             "question": s + "请用中文回答"
@@ -151,11 +148,8 @@ def mi_main(chain, chain_contrast):
         })
 
         print(f'第一个回答是{result_contrast}')
-
-        # # 更新亲密度（示例逻辑）
-        # if "悄悄告诉你" in result:
+        
         current_score = min(10, current_score + 1)
-
         print(f"第二个回答是：（亲密度：{current_score}/10）\n{result}")
 
 
@@ -164,7 +158,7 @@ if __name__ == "__main__":
     try:
         import requests
 
-        response = requests.get("http://localhost:11434")
+        response = requests.get("http://localhost:11435")
         if response.status_code != 200:
             raise ConnectionError("Ollama服务未启动！")
     except Exception as e:
