@@ -1,13 +1,15 @@
-
+import os
 
 import requests
 from bs4 import BeautifulSoup
 from openai import OpenAI
 
 
+api_key=os.getenv("DEEPSEEK-API-KEY")
+
 def extract_english_keywords(query):
     client = OpenAI(
-        api_key="DEEPSEEK-API-KEY",
+        api_key=api_key,
         base_url="https://api.deepseek.com"
     )
 
@@ -56,13 +58,6 @@ def get_html(url,key_word):
     print(f'这里的关键词是{key_word}\n\n\n')
     result_info=[]
     for i in range(len(key_word)):
-        # params = {
-        #     "action": "query",
-        #     "format": "json",
-        #     "titles": f"{key_word[i]}",
-        #     "prop": "extracts",
-        #     "exintro": "True"  # 修改1：布尔值应使用小写字符串形式
-        # }
         params = {
             "action": "query",
             "format": "json",
@@ -73,8 +68,11 @@ def get_html(url,key_word):
         }
 
         try:
-            # 修改2：添加timeout参数和错误处理
-            response = requests.get(url, params=params, timeout=10)
+            headers = {
+                # 替换成你自己的应用名/邮箱
+                'User-Agent': 'MyRAG (@gmail.com)'
+            }
+            response = requests.get(url, params=params, headers=headers, timeout=10)
             response.raise_for_status()  # 检查HTTP状态码
 
             data = response.json()
@@ -112,7 +110,3 @@ if __name__ == '__main__':
     info=inMain(query)
     print('这里是最终的结果================================================================')
     print(info)
-    # query="What is love?"
-    # l=extract_english_keywords(query)
-    # info=get_html(url,l)
-    # print(info)

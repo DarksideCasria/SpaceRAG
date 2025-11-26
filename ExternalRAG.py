@@ -1,11 +1,15 @@
 
 import json
+import os
+import time
+
 import requests
 from bs4 import BeautifulSoup
 from sentence_transformers import CrossEncoder
 import numpy as np  # 添加缺失的numpy导入
 
 def search(query):
+    serper_api_key=os.getenv("Google_Serper_API_KEY")
     # 保持原有搜索函数不变
     reconnect = 0
     while reconnect < 3:
@@ -17,12 +21,13 @@ def search(query):
                 "num": 5
             })
             headers = {
-                'X-API-KEY': "Google-Serper-API-Key",
+                'X-API-KEY': serper_api_key,
                 'Content-Type': 'application/json'
             }
             response = requests.request("POST", url, headers=headers, data=payload)
             return response.json()
         except requests.exceptions.RequestException as e:
+            time.sleep(1)
             print(f'Error (attempt {reconnect}/3): {e}')
     return None
 
@@ -82,7 +87,7 @@ def rank_results(model, web_results, query):
             scores = model.predict(score_pairs)
 
             # 正确提取最大值（处理二维数组）
-            if scores.size > 0:
+            if scores.size >= 0:
                 max_score = float(np.max(scores))
                 best_idx = int(np.argmax(scores))  # 直接使用展平后的索引
             else:
@@ -123,13 +128,16 @@ def main(query):
     temp_list = []
     if search_results:
         ranked = rank_results(ranker, search_results, query)
+        # 修改为
         for i, result in enumerate(ranked):
-            if result['score'] > 5:
-                temp_list.append(result['best_paragraph'][:200])
+            # 即使best_paragraph为空，也基于分数添加内容
+            #if result['score'] >= 5:
+            content = result['best_paragraph'][:200] if result['best_paragraph'] else f"Title: {result['title']}"
+            temp_list.append(content)
             print(f"{i + 1}. Score: {result['score']:.4f}")
             print(f"Title: {result['title']}")
             print(f"URL: {result['url']}")
-            print(f"Relevant Paragraph: {result['best_paragraph'][:200]}...\n")
+            print(f"Relevant Paragraph: {result['best_paragraph'][:200] if result['best_paragraph'] else 'No relevant paragraph found'}...\n")
     else:
         print("Failed to get search results")
     if not temp_list:

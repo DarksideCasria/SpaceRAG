@@ -1,3 +1,4 @@
+from langchain_community.chat_models import ChatTongyi
 from langchain_core.prompts import PromptTemplate
 from langchain_community.llms import Ollama  # 修改导入
 from langchain_core.runnables import RunnablePassthrough
@@ -80,12 +81,37 @@ def initial_contrast():
             | llm
     )
     return chain
+
+
+def simple_translate_chinese_to_english(text):
+    """简化的中译英函数"""
+    api_key = os.getenv("QWEN-API-KEY")
+    if not api_key:
+        raise ValueError("未找到环境变量 QWEN-API-KEY")
+
+    llm = ChatTongyi(
+        model="qwen3-max-preview",
+        dashscope_api_key=api_key,
+        temperature=0.7,
+        max_tokens=4000
+    )
+
+    # 直接构建翻译指令
+    translation_prompt = f"请将以下中文翻译成英文，保持意思准确且语言自然流畅：\n\n{text}"
+
+    response = llm.invoke(translation_prompt)
+    return response.content
+
+
 def mi_main(chain, chain_contrast):
     current_score = 5  # 初始化亲密度
     while True:
         s = input("请输入问题（输入 exit 或 退出 结束程序）：")
         if s.strip().lower() in ["exit", "退出"]:
             break
+
+        s = simple_translate_chinese_to_english(s)
+
 
         # 获取RAG结果
         try:
@@ -147,10 +173,10 @@ def mi_main(chain, chain_contrast):
             "relationship_score": current_score
         })
 
-        print(f'第一个回答是{result_contrast}')
+        print(f'第一个普通RAG的回答是{result_contrast}')
         
         current_score = min(10, current_score + 1)
-        print(f"第二个回答是：（亲密度：{current_score}/10）\n{result}")
+        print(f"第二个调优RAG的回答是：（亲密度：{current_score}/10）\n{result}")
 
 
 if __name__ == "__main__":

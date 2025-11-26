@@ -1,5 +1,6 @@
+from langchain_community.chat_models import ChatTongyi
 from langchain_core.prompts import PromptTemplate
-from langchain_openai import OpenAI
+from langchain_openai import ChatOpenAI
 from langchain_core.runnables import RunnablePassthrough
 from ExternalRAG import main
 from InternalRAG import inMain
@@ -7,11 +8,15 @@ from MyRetriever.bm25 import Bm25Retriever
 from MyRetriever.m3e import M3eRetriever
 import os
 
+gpt_apikey=os.getenv("OPENAI_API_KEY")
+
+
 
 def initial():
-    llm = OpenAI(
+    llm = ChatOpenAI(
+        model="gpt-3.5-turbo",
         openai_api_base="https://aihubmix.com/v1",
-        openai_api_key="gpt-API",
+        openai_api_key=gpt_apikey,
         temperature=0.7,
         max_tokens=1024  # 增加输出长度限制
     )
@@ -54,9 +59,10 @@ def initial():
     return chain
 
 def initial_contrast():
-    llm = OpenAI(
+    llm = ChatOpenAI(
+        model="gpt-3.5-turbo",
         openai_api_base="https://aihubmix.com/v1",
-        openai_api_key="gpt-API",
+        openai_api_key=gpt_apikey,
         temperature=0.7,
         max_tokens=1024  # 增加输出长度限制
     )
@@ -79,14 +85,36 @@ def initial_contrast():
     return chain
 
 
+def simple_translate_chinese_to_english(text):
+    """简化的中译英函数"""
+    api_key = os.getenv("QWEN-API-KEY")
+    if not api_key:
+        raise ValueError("未找到环境变量 QWEN-API-KEY")
+
+    llm = ChatTongyi(
+        model="qwen3-max-preview",
+        dashscope_api_key=api_key,
+        temperature=0.7,
+        max_tokens=4000
+    )
+
+    # 直接构建翻译指令
+    translation_prompt = f"请将以下中文翻译成英文，保持意思准确且语言自然流畅：\n\n{text}"
+
+    response = llm.invoke(translation_prompt)
+    return response.content
+
+
 def mi_main(chain,chain_contrast):
     current_score = 5  # 初始化亲密度
+
     while True:
         s = input("请输入问题（输入 exit 或 退出 结束程序）：")
         if s.strip().lower() in ["exit", "退出"]:
             break
 
-
+        s = simple_translate_chinese_to_english(s)
+        print(f"翻译后的问题：{s}")
         # 获取RAG结果
         try:
             t = main(s)
@@ -112,9 +140,7 @@ def mi_main(chain,chain_contrast):
 
         # 加载M3eRetriever时，确保模型路径和参数正确
         retriever = M3eRetriever()
-        #     # model_path="./MyRetriever/m3e_model",   # 本地模型路径
-        #     vector_path="./vector_db/faiss_m3e_index"  # 本地向量库路径
-        # )
+
         print("嵌入检索器M3e加载完成")
         # 执行查询
         results = retriever.GetTopK(s, 2)
